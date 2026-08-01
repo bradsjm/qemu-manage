@@ -194,11 +194,15 @@ Networking:
   --socket-vmnet-interface NAME  Interface description, such as shared or vlan0
 
 Selecting --network socket_vmnet resolves QEMU_MANAGE_SOCKET_VMNET_CLIENT and
-QEMU_MANAGE_SOCKET_VMNET_SOCKET first, then independent discovery. The resolved
-absolute paths are persisted in the VM configuration for later starts and launchd.
-On an already-socket_vmnet VM, changing only --socket-vmnet-interface preserves
-the current persisted client and socket paths; repeat --network socket_vmnet to
-refresh them from environment or discovery.
+QEMU_MANAGE_SOCKET_VMNET_SOCKET first, then independent discovery. Shared mode
+keeps its existing behavior. Selecting a non-shared interface provisions the
+bridged daemon before persisting its managed client and socket paths. Physical
+and VLAN bridge starts reconcile that daemon automatically; reconciliation can
+interrupt networking for other VMs on the interface without restarting their
+VM processes. On an already-socket_vmnet VM, changing only
+--socket-vmnet-interface preserves the current persisted client and socket
+paths; repeat --network socket_vmnet to refresh them from environment or
+discovery.
 
 Display and guest integration:
   --guest-agent VALUE            Valid values: on, off

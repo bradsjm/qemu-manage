@@ -56,6 +56,7 @@ func launchdTestManager(t *testing.T) (*Manager, *fakeRunner, *model.Config) {
 	m.Runner = r
 	m.LoginDir = filepath.Join(root, "agents")
 	m.SystemDir = filepath.Join(root, "daemons")
+	m.WaitForSocketVMNetInterface = func(context.Context, string) error { return nil }
 	return m, r, cfg
 }
 

@@ -5,6 +5,8 @@ All notable changes to qemu-manage are documented in this file.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-08-01
+
 ### Added
 - New `info` command that inspects one VM's authenticated runtime state and validated loopback monitoring data, falling back to supervisor state on any mismatch or error
 - New monitoring fetch pipeline with VM identity (ID + name) and run-binding (PID + started_at) validation against authenticated supervisor metadata
@@ -14,6 +16,9 @@ All notable changes to qemu-manage are documented in this file.
 
 ### Changed
 - `list` output now displays a richer table with resource and network columns alongside state and error information
+- The first bridged `start` or `restart` after upgrade replaces and restarts the per-interface `socket_vmnet` LaunchDaemon. VMs already using that interface remain running but can temporarily lose network connectivity.
+
+
 ## [0.6.1] - 2026-07-21
 
 ### Added
@@ -107,7 +112,8 @@ All notable changes to qemu-manage are documented in this file.
 
 - Initial release.
 
-[Unreleased]: https://github.com/bradsjm/qemu-manage/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/bradsjm/qemu-manage/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/bradsjm/qemu-manage/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/bradsjm/qemu-manage/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/bradsjm/qemu-manage/compare/v0.5.0...v0.6.0
 

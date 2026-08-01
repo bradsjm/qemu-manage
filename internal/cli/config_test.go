@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -21,6 +23,9 @@ func TestSetForwardsGuestAgentAndNetworkTransitions(t *testing.T) {
 			SocketPath: "/var/run/socket_vmnet",
 			Interface:  "shared",
 		}
+	}
+	a.ProvisionSocketVMNetBridge = func(_ context.Context, _ string, interfaceName string) (*model.SocketVMNetConfig, error) {
+		return &model.SocketVMNetConfig{ClientPath: "/opt/socket_vmnet/bin/socket_vmnet_client", SocketPath: "/var/run/socket_vmnet.bridged." + interfaceName, Interface: interfaceName}, nil
 	}
 	saveTestConfig(t, a, cfg)
 	code, _, stderr := runCLI(a, "set", "vm", "--guest-agent", "on", "--forward", "tcp:127.0.0.1:2222:22", "--forward", "udp:127.0.0.1:5353:53")
@@ -58,6 +63,95 @@ func TestSetForwardsGuestAgentAndNetworkTransitions(t *testing.T) {
 	if got.GuestAgent.Enabled || got.Network.SocketVMNet != nil || len(got.Network.Forwards) != 1 {
 		t.Fatalf("unexpected user config: %+v", got)
 	}
+}
+
+func TestSetSocketVMNetProvisioningTransitions(t *testing.T) {
+	t.Run("user never provisions", func(t *testing.T) {
+		a := testApp(t)
+		a.ProvisionSocketVMNetBridge = func(context.Context, string, string) (*model.SocketVMNetConfig, error) {
+			t.Fatal("user networking must not provision a bridge")
+			return nil, nil
+		}
+		saveTestConfig(t, a, testConfig("vm"))
+		code, _, stderr := runCLI(a, "set", "vm", "--network", "user")
+		if code != 0 {
+			t.Fatalf("set failed: %s", stderr)
+		}
+	})
+
+	t.Run("shared never provisions", func(t *testing.T) {
+		a := testApp(t)
+		a.DiscoverSocketVMNet = func() *model.SocketVMNetConfig {
+			return &model.SocketVMNetConfig{ClientPath: "/opt/socket_vmnet/client", SocketPath: "/var/run/socket_vmnet", Interface: "shared"}
+		}
+		a.ProvisionSocketVMNetBridge = func(context.Context, string, string) (*model.SocketVMNetConfig, error) {
+			t.Fatal("shared socket_vmnet must not provision a bridge")
+			return nil, nil
+		}
+		saveTestConfig(t, a, testConfig("vm"))
+		code, _, stderr := runCLI(a, "set", "vm", "--network", "socket_vmnet", "--socket-vmnet-interface", "shared")
+		if code != 0 {
+			t.Fatalf("set failed: %s", stderr)
+		}
+	})
+
+	for _, interfaceName := range []string{"en0", "vlan0"} {
+		t.Run(interfaceName+" provisions managed paths", func(t *testing.T) {
+			a := testApp(t)
+			a.DiscoverSocketVMNet = func() *model.SocketVMNetConfig {
+				return &model.SocketVMNetConfig{ClientPath: "/discovered/client", SocketPath: "/discovered/socket", Interface: "shared"}
+			}
+			a.ProvisionSocketVMNetBridge = func(_ context.Context, clientPath, gotInterface string) (*model.SocketVMNetConfig, error) {
+				if clientPath != "/discovered/client" || gotInterface != interfaceName {
+					t.Fatalf("provisioner inputs = (%q, %q)", clientPath, gotInterface)
+				}
+				return &model.SocketVMNetConfig{ClientPath: "/opt/socket_vmnet/bin/socket_vmnet_client", SocketPath: "/var/run/socket_vmnet.bridged." + gotInterface, Interface: gotInterface}, nil
+			}
+			saveTestConfig(t, a, testConfig("vm"))
+			code, _, stderr := runCLI(a, "set", "vm", "--network", "socket_vmnet", "--socket-vmnet-interface", interfaceName)
+			if code != 0 {
+				t.Fatalf("set failed: %s", stderr)
+			}
+			got, err := a.Store.Load("vm")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Network.SocketVMNet.ClientPath != "/opt/socket_vmnet/bin/socket_vmnet_client" || got.Network.SocketVMNet.SocketPath != "/var/run/socket_vmnet.bridged."+interfaceName {
+				t.Fatalf("managed paths were not persisted: %+v", got.Network.SocketVMNet)
+			}
+		})
+	}
+
+	t.Run("provisioning failure preserves stored configuration", func(t *testing.T) {
+		a := testApp(t)
+		a.DiscoverSocketVMNet = func() *model.SocketVMNetConfig {
+			return &model.SocketVMNetConfig{ClientPath: "/discovered/client", SocketPath: "/discovered/socket", Interface: "shared"}
+		}
+		a.ProvisionSocketVMNetBridge = func(context.Context, string, string) (*model.SocketVMNetConfig, error) {
+			return nil, errors.New("bridge provisioning failed")
+		}
+		config := testConfig("vm")
+		saveTestConfig(t, a, config)
+		before, err := json.Marshal(config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		code, _, _ := runCLI(a, "set", "vm", "--network", "socket_vmnet", "--socket-vmnet-interface", "en0")
+		if code == 0 {
+			t.Fatal("set unexpectedly succeeded")
+		}
+		got, err := a.Store.Load("vm")
+		if err != nil {
+			t.Fatal(err)
+		}
+		after, err := json.Marshal(got)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(after) != string(before) {
+			t.Fatalf("stored configuration changed after provisioning failure: %s", after)
+		}
+	})
 }
 func TestSetMetricsPortTransitions(t *testing.T) {
 	a := testApp(t)

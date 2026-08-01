@@ -24,7 +24,7 @@ func TestProvisionSocketVMNetBridgeRejectsInvalidInterfaces(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m, r, _ := launchdTestManager(t)
-			m.WaitForSocketVMNet = func(context.Context, string) error {
+			m.WaitForSocketVMNetConnectable = func(context.Context, string) error {
 				t.Fatal("readiness waiter called for invalid interface")
 				return nil
 			}
@@ -56,12 +56,16 @@ func TestRenderSocketVMNetBridgePlistDeterministic(t *testing.T) {
 	s := string(got)
 	for _, want := range []string{
 		"<string>io.github.bradsjm.qemu-manage.socket_vmnet.bridged.vlan0</string>",
-		"<key>Program</key>\n\t\t<string>/opt/socket_vmnet &amp; bridge/bin/socket_vmnet</string>",
+		"<key>Program</key>\n\t\t<string>/opt/socket_vmnet &amp; bridge/bin/qemu-manage</string>",
 		"<key>ProgramArguments</key>",
-		"<string>--socket-group=staff</string>",
-		"<string>--vmnet-mode=bridged</string>",
-		"<string>--vmnet-interface=vlan0</string>",
-		"<string>/var/run/socket_vmnet.bridged.vlan0</string>",
+		"<string>/opt/socket_vmnet &amp; bridge/bin/qemu-manage</string>",
+		"<string>socket-vmnet-bridge</string>",
+		"<string>--interface=vlan0</string>",
+		"<string>--daemon=/opt/socket_vmnet &amp; bridge/bin/socket_vmnet</string>",
+		"<string>--socket=/var/run/socket_vmnet.bridged.vlan0</string>",
+		"<key>StandardOutPath</key>\n\t\t<string>/var/log/qemu-manage/socket_vmnet.bridged.vlan0.log</string>",
+		"<key>StandardErrorPath</key>\n\t\t<string>/var/log/qemu-manage/socket_vmnet.bridged.vlan0.log</string>",
+		"<key>ThrottleInterval</key>\n\t\t<integer>10</integer>",
 		"<key>RunAtLoad</key>\n\t\t<true />",
 		"<key>KeepAlive</key>\n\t\t<true />",
 		"<key>UserName</key>\n\t\t<string>root</string>",
@@ -79,7 +83,7 @@ func TestProvisionSocketVMNetBridgeRejectsUserOwnedExistingSystemPlistBeforeBoot
 	m.SystemDir = filepath.Join(root, "LaunchDaemons")
 	m.SocketVMNetInstallRoot = filepath.Join(root, "socket_vmnet")
 	m.SocketVMNetRunRoot = filepath.Join(root, "run")
-	m.WaitForSocketVMNet = func(context.Context, string) error {
+	m.WaitForSocketVMNetConnectable = func(context.Context, string) error {
 		t.Fatal("readiness waiter called before existing plist ownership rejection")
 		return nil
 	}
@@ -112,6 +116,53 @@ func TestProvisionSocketVMNetBridgeRejectsUserOwnedExistingSystemPlistBeforeBoot
 	}
 }
 
+func TestProvisionSocketVMNetBridgeReplacesValidLegacyPlist(t *testing.T) {
+	m, r, _ := launchdTestManager(t)
+	root := t.TempDir()
+	m.SystemDir = filepath.Join(root, "LaunchDaemons")
+	m.SocketVMNetInstallRoot = filepath.Join(root, "socket_vmnet")
+	m.SocketVMNetRunRoot = filepath.Join(root, "run")
+	m.WaitForSocketVMNetConnectable = func(context.Context, string) error { return nil }
+	clientPath, _ := createSocketVMNetSourcePair(t)
+	interfaceName := "vlan0"
+	plistPath := m.socketVMNetBridgePlistPath(interfaceName)
+	expected, err := m.renderSocketVMNetBridgePlist(interfaceName, m.socketVMNetBridgeSocketPath(interfaceName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacy := []byte("valid legacy direct-daemon plist")
+	inspections := 0
+	m.InspectSocketVMNetBridgePlist = func(path string) (pathInspection, error) {
+		if path != plistPath {
+			t.Fatalf("unexpected inspected path %q", path)
+		}
+		inspections++
+		if inspections == 1 {
+			return pathInspection{Path: path, Present: true, Bytes: legacy}, nil
+		}
+		return pathInspection{Path: path, Present: true, Bytes: expected}, nil
+	}
+	installed := false
+	r.hook = func(c runnerCall) ([]byte, error) {
+		if c.path == "/usr/bin/install" && len(c.args) == 8 && c.args[7] == plistPath {
+			installed = true
+			return nil, nil
+		}
+		return nil, nil
+	}
+
+	config, err := m.ProvisionSocketVMNetBridge(context.Background(), clientPath, interfaceName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if config == nil || config.ClientPath != m.socketVMNetClientPath() {
+		t.Fatalf("unexpected config: %#v", config)
+	}
+	if !installed || inspections < 2 {
+		t.Fatalf("legacy plist replacement installed=%t inspections=%d", installed, inspections)
+	}
+}
+
 func TestProvisionSocketVMNetBridgeInstallsPrivilegedArtifactsAndRollsBackUserOwnedPlist(t *testing.T) {
 	m, r, _ := launchdTestManager(t)
 	root := t.TempDir()
@@ -119,7 +170,7 @@ func TestProvisionSocketVMNetBridgeInstallsPrivilegedArtifactsAndRollsBackUserOw
 	m.SocketVMNetInstallRoot = filepath.Join(root, "socket_vmnet")
 	m.SocketVMNetRunRoot = filepath.Join(root, "run")
 	waiterCalled := false
-	m.WaitForSocketVMNet = func(context.Context, string) error {
+	m.WaitForSocketVMNetConnectable = func(context.Context, string) error {
 		waiterCalled = true
 		return nil
 	}
@@ -143,6 +194,10 @@ func TestProvisionSocketVMNetBridgeInstallsPrivilegedArtifactsAndRollsBackUserOw
 		case c.path == "/usr/bin/install" && reflect.DeepEqual(c.args, []string{"-o", "root", "-g", "wheel", "-m", "0755", daemonPath, m.socketVMNetDaemonPath()}):
 			return nil, nil
 		case c.path == "/usr/bin/install" && reflect.DeepEqual(c.args, []string{"-o", "root", "-g", "wheel", "-m", "0755", clientPath, m.socketVMNetClientPath()}):
+			return nil, nil
+		case c.path == "/usr/bin/install" && reflect.DeepEqual(c.args, []string{"-o", "root", "-g", "wheel", "-m", "0755", m.Executable, m.socketVMNetManagePath()}):
+			return nil, nil
+		case c.path == "/usr/bin/install" && reflect.DeepEqual(c.args, []string{"-d", "-o", "root", "-g", "wheel", "-m", "0755", socketVMNetLogRoot}):
 			return nil, nil
 		case c.path == "/usr/bin/install" && len(c.args) == 8 && c.args[7] == plistPath:
 			if !c.privileged || !reflect.DeepEqual(c.args[:6], []string{"-o", "root", "-g", "wheel", "-m", "0644"}) {
@@ -189,6 +244,8 @@ func TestProvisionSocketVMNetBridgeInstallsPrivilegedArtifactsAndRollsBackUserOw
 		{privileged: true, path: "/usr/bin/install", args: []string{"-d", "-o", "root", "-g", "wheel", "-m", "0755", m.socketVMNetBinDir()}},
 		{privileged: true, path: "/usr/bin/install", args: []string{"-o", "root", "-g", "wheel", "-m", "0755", daemonPath, m.socketVMNetDaemonPath()}},
 		{privileged: true, path: "/usr/bin/install", args: []string{"-o", "root", "-g", "wheel", "-m", "0755", clientPath, m.socketVMNetClientPath()}},
+		{privileged: true, path: "/usr/bin/install", args: []string{"-o", "root", "-g", "wheel", "-m", "0755", m.Executable, m.socketVMNetManagePath()}},
+		{privileged: true, path: "/usr/bin/install", args: []string{"-d", "-o", "root", "-g", "wheel", "-m", "0755", socketVMNetLogRoot}},
 		{privileged: true, path: "/bin/rm", args: []string{"-f", "--", plistPath}},
 	}
 	for _, wantCall := range wantCalls {

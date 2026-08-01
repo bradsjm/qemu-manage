@@ -388,6 +388,16 @@ func (a *App) runSet(ctx context.Context, name string, args []string, stdin io.R
 			updated.Interface = interfaceName.value
 			config.Network.SocketVMNet = &updated
 		}
+		if (networkMode.set || interfaceName.set) && config.Network.SocketVMNet.Interface != defaultSocketVMNetInterface {
+			if a.ProvisionSocketVMNetBridge == nil {
+				return fmt.Errorf("socket_vmnet: bridge provisioner is unavailable")
+			}
+			settings, err := a.ProvisionSocketVMNetBridge(ctx, config.Network.SocketVMNet.ClientPath, config.Network.SocketVMNet.Interface)
+			if err != nil {
+				return err
+			}
+			config.Network.SocketVMNet = settings
+		}
 		config.Network.Mode = model.NetworkSocketVMNet
 		config.Network.Forwards = nil
 	}

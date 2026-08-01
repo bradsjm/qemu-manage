@@ -106,10 +106,10 @@ The formula installs QEMU as a dependency. Optional `socket_vmnet` networking re
 
 Download the latest archive from [GitHub Releases](https://github.com/bradsjm/qemu-manage/releases/latest). Archives are unsigned and target Apple Silicon only. macOS may ask you to approve the binary in Privacy & Security.
 
-Replace `0.6.1` with the version you want to install:
+Replace `0.7.0` with the version you want to install:
 
 ```sh
-VERSION=0.6.1
+VERSION=0.7.0
 curl -fLO "https://github.com/bradsjm/qemu-manage/releases/download/v${VERSION}/qemu-manage_${VERSION}_darwin_arm64.tar.gz"
 curl -fLO "https://github.com/bradsjm/qemu-manage/releases/download/v${VERSION}/checksums.txt"
 shasum -a 256 -c checksums.txt
@@ -127,7 +127,7 @@ Make sure `$HOME/.local/bin` is on your `PATH`.
 go install github.com/bradsjm/qemu-manage/cmd/qemu-manage@latest
 
 # Specific version
-go install github.com/bradsjm/qemu-manage/cmd/qemu-manage@v0.6.1
+go install github.com/bradsjm/qemu-manage/cmd/qemu-manage@v0.7.0
 ```
 
 Requires Go 1.25+ and builds locally — no unsigned binary needed.
@@ -379,6 +379,12 @@ Choose one of three networking options:
   separate machine on the physical LAN, including receiving an address from
   that network and participating in LAN discovery.
 
+User mode and `socket_vmnet` shared mode are unchanged. Physical and VLAN
+bridged starts reconcile their shared per-interface daemon automatically before
+QEMU starts. Reconciliation restarts that daemon, which can temporarily
+interrupt networking for other running VMs on the interface, but it does not
+restart their VM processes.
+
 ### QEMU user mode
 
 User-mode networking requires no additional installation. Port forwards bind
@@ -436,7 +442,12 @@ persisted root-owned client and `/var/run/socket_vmnet.bridged.en0` socket. They
 do not need `sudo` or shell environment variables. QEMU and the VM supervisor
 always run as the VM owner; only the separately installed networking daemon
 runs as root. A bridged VM launchd job also watches for its socket, so it starts
-after the networking daemon becomes ready during boot.
+after the networking daemon becomes connectable during boot.
+
+After upgrading, the first manual bridged `start` or `restart` replaces and
+restarts the shared per-interface LaunchDaemon to install the interface gate.
+VMs already using that interface remain running, but can temporarily lose
+network connectivity during the daemon restart.
 
 The bridged daemon is shared by every qemu-manage VM using the same host
 interface and remains installed when an individual VM is deleted.

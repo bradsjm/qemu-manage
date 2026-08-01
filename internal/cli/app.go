@@ -94,6 +94,7 @@ type App struct {
 	RequireSMBD                func() error
 	DiscoverSocketVMNet        func() *model.SocketVMNetConfig
 	ProvisionSocketVMNetBridge func(context.Context, string, string) (*model.SocketVMNetConfig, error)
+	EnsureSocketVMNetBridge    func(context.Context, *model.SocketVMNetConfig) error
 	OpenVNC                    func(context.Context, backend.VNCEndpoint, string) error
 	DialQMP                    func(context.Context, string) (MonitorClient, error)
 	CallGuestAgent             func(context.Context, string, qemu.GuestAgentRequest) (json.RawMessage, error)
@@ -169,6 +170,11 @@ func NewApp() *App {
 		if _, err := a.Backends.Lookup(string(config.Backend)); err != nil {
 			return err
 		}
+		if config.Network.Mode == model.NetworkSocketVMNet && config.Network.SocketVMNet != nil && config.Network.SocketVMNet.Interface != "shared" {
+			if err := a.Launchd.WaitForSocketVMNetInterface(ctx, config.Network.SocketVMNet.Interface); err != nil {
+				return err
+			}
+		}
 		return qemu.RequiredPassed(qemu.Doctor(ctx, *config, backendPaths(paths)))
 	}
 	a.Launchd = launchd.NewManager(a.Store, a.ExecutablePath, a.User.Name, a.User.Home, a.User.UID)
@@ -188,6 +194,7 @@ func NewApp() *App {
 		return nil
 	}
 	a.ProvisionSocketVMNetBridge = a.Launchd.ProvisionSocketVMNetBridge
+	a.EnsureSocketVMNetBridge = a.Launchd.EnsureSocketVMNetBridge
 	a.Runtime = newRuntimeAdapter(a.Lifecycle)
 	return a
 }
@@ -248,6 +255,17 @@ func (a *App) Run(ctx context.Context, args []string, stdin io.Reader, stdout, s
 		}
 		if err := writeHelp(stdout, topic, a.LookupEnv); err != nil {
 			fmt.Fprintf(stderr, "write help: %v\n", err)
+			return 1
+		}
+		return 0
+	}
+	if args[0] == "socket-vmnet-bridge" {
+		if err := a.runSocketVMNetBridge(ctx, args[1:], stderr); err != nil {
+			var silent *silentError
+			if errors.As(err, &silent) {
+				return 1
+			}
+			fmt.Fprintln(stderr, err)
 			return 1
 		}
 		return 0

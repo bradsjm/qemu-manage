@@ -119,6 +119,9 @@ func (a *App) runStart(ctx context.Context, args []string, stderr io.Writer) err
 	if err != nil {
 		return err
 	}
+	if err := a.ensureSocketVMNetBridge(ctx, config); err != nil {
+		return err
+	}
 	return a.startVM(ctx, config, *foreground, *bootMenu, stderr)
 }
 
@@ -160,7 +163,20 @@ func (a *App) runRestart(ctx context.Context, args []string, stderr io.Writer) e
 	if err := a.stopVM(ctx, config, *timeout, *force, stderr); err != nil {
 		return err
 	}
+	if err := a.ensureSocketVMNetBridge(ctx, config); err != nil {
+		return err
+	}
 	return a.startVM(ctx, config, *foreground, *bootMenu, stderr)
+}
+
+func (a *App) ensureSocketVMNetBridge(ctx context.Context, config *model.Config) error {
+	if config.Network.Mode != model.NetworkSocketVMNet || config.Network.SocketVMNet == nil || config.Network.SocketVMNet.Interface == "shared" {
+		return nil
+	}
+	if a.EnsureSocketVMNetBridge == nil {
+		return errors.New("socket_vmnet: bridge reconciler is unavailable")
+	}
+	return a.EnsureSocketVMNetBridge(ctx, config.Network.SocketVMNet)
 }
 
 // stopVM asks the authenticated supervisor to stop config and reports the same

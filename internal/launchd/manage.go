@@ -32,18 +32,20 @@ type Runner interface {
 // Manager coordinates launchd plist installation, loading, and rollback for VM
 // autostart jobs and related privileged helpers.
 type Manager struct {
-	Store                  *store.Store
-	Runner                 Runner
-	Executable             string
-	Username               string
-	Home                   string
-	UID                    int
-	Stopped                func(context.Context, *model.Config) error
-	LoginDir               string
-	SystemDir              string
-	SocketVMNetInstallRoot string
-	SocketVMNetRunRoot     string
-	WaitForSocketVMNet     func(context.Context, string) error
+	Store                         *store.Store
+	Runner                        Runner
+	Executable                    string
+	Username                      string
+	Home                          string
+	UID                           int
+	Stopped                       func(context.Context, *model.Config) error
+	LoginDir                      string
+	SystemDir                     string
+	SocketVMNetInstallRoot        string
+	SocketVMNetRunRoot            string
+	WaitForSocketVMNetConnectable func(context.Context, string) error
+	WaitForSocketVMNetInterface   func(context.Context, string) error
+	InspectSocketVMNetBridgePlist func(string) (pathInspection, error)
 }
 
 type DomainStatus struct {
@@ -79,16 +81,17 @@ type pathInspection struct {
 
 func NewManager(store *store.Store, executable, username, home string, uid int) *Manager {
 	return &Manager{
-		Store:                  store,
-		Runner:                 newPlatformRunner(),
-		Executable:             executable,
-		Username:               username,
-		Home:                   home,
-		UID:                    uid,
-		LoginDir:               filepath.Join(home, "Library", "LaunchAgents"),
-		SystemDir:              "/Library/LaunchDaemons",
-		SocketVMNetInstallRoot: socketVMNetInstallRootDefault,
-		SocketVMNetRunRoot:     socketVMNetRunRootDefault,
+		Store:                       store,
+		Runner:                      newPlatformRunner(),
+		Executable:                  executable,
+		Username:                    username,
+		Home:                        home,
+		UID:                         uid,
+		LoginDir:                    filepath.Join(home, "Library", "LaunchAgents"),
+		SystemDir:                   "/Library/LaunchDaemons",
+		SocketVMNetInstallRoot:      socketVMNetInstallRootDefault,
+		SocketVMNetRunRoot:          socketVMNetRunRootDefault,
+		WaitForSocketVMNetInterface: WaitForSocketVMNetInterface,
 	}
 }
 
