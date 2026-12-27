@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="152" viewBox="0 0 520 104" role="img" aria-labelledby="title">
+  <title id="title">qemu-manage status for home-assistant</title>
+  <rect x=".5" y=".5" width="519" height="103" rx="5" fill="#070c14" stroke="#243146"/>
+  <path d="M165 47V88M261 47V88M443 47V88" stroke="#35445c"/>
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="16" fill="#f0f4fa">
+    <text x="16" y="28"><tspan fill="#5be6a8">$</tspan> qemu-manage status home-assistant</text>
+    <g fill="#4a9dff" font-weight="700">
+      <text x="16" y="60">NAME</text>
+      <text x="179" y="60">STATE</text>
+      <text x="275" y="60">RESTART REQUIRED</text>
+      <text x="458" y="60">ERROR</text>
+    </g>
+    <text x="16" y="83">home-assistant</text>
+    <text x="179" y="83" fill="#5be6a8">running</text>
+    <text x="275" y="83">false</text>
+  </g>
+</svg>

@@ -1,110 +1,44 @@
+<div align="center">
+
 # qemu-manage
 
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Coding Harness](https://img.shields.io/badge/coding_harness-oh--my--pi/gpt--5.6-orange)](https://opencode.ai/)
-[![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://bradsjm.github.io/qemu-manage/)
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/bradsjm/qemu-manage)
+**Run headless AArch64 QEMU virtual machines on Apple Silicon from the command line.**
 
-![qemu-manage logo](./artifacts/banner.png)
+[![Latest release](https://img.shields.io/github/v/release/bradsjm/qemu-manage?color=096954)](https://github.com/bradsjm/qemu-manage/releases/latest)
+[![CI status](https://img.shields.io/github/actions/workflow/status/bradsjm/qemu-manage/ci.yml?branch=main&label=CI&color=096954)](https://github.com/bradsjm/qemu-manage/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/bradsjm/qemu-manage?color=096954)](LICENSE)
+[![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-096954)](https://bradsjm.github.io/qemu-manage/)
 
-**A single-binary CLI for managing headless AArch64 QEMU virtual machines on Apple Silicon.** No central `qemu-manage` daemon, no database, no shell execution — just declarative JSON configs, per-VM supervisors, and authenticated control sockets.
-## Table of contents
+[Installation](#installation) · [Quick Start](#quick-start) · [VM Commands](#vm-commands) ·
+[Networking](#networking) · [Autostart](#autostart) · [Security](#storage-and-security)
 
-- [Features](#features)
-- [Requirements](#requirements)
-- [Installation](#installation)
-  - [AI Agent Integration](#ai-agent-integration)
-  - [Homebrew](#homebrew)
-  - [GitHub release](#github-release)
-  - [Install with Go](#install-with-go)
-  - [Build from source](#build-from-source)
-- [Quick start](#quick-start)
-- [Creating a VM](#creating-a-vm)
-  - [Import from an HTTP(S) URL](#import-from-an-https-url)
-  - [Import a local image](#import-a-local-image)
-  - [Provision a cloud image with cloud-init](#provision-a-cloud-image-with-cloud-init)
-  - [Install from an ARM64 ISO](#install-from-an-arm64-iso)
-  - [Blank disk](#blank-disk)
-  - [Adding extra drives](#adding-extra-drives)
-  - [Adding a USB passthrough](#adding-a-usb-passthrough)
-  - [Optional host folder share over SMB](#optional-host-folder-share-over-smb)
-- [Networking](#networking)
-  - [QEMU user mode](#qemu-user-mode)
-  - [`socket_vmnet` shared](#socket_vmnet-shared)
-  - [`socket_vmnet` bridged](#socket_vmnet-bridged)
-- [Starting and inspecting a VM](#starting-and-inspecting-a-vm)
-- [Log management](#log-management)
-- [Monitor and guest agent](#monitor-and-guest-agent)
-  - [Monitor](#monitor)
-  - [Guest agent](#guest-agent)
-- [Autostart](#autostart)
-- [Storage & security](#storage--security)
-- [How it works](#how-it-works)
-- [Development](#development)
-  - [Documentation site](https://bradsjm.github.io/qemu-manage/)
-- [License](#license)
+<img src="docs/status.svg" width="760" alt="qemu-manage status home-assistant shows a running VM with no restart required and no error.">
 
-
-## Features
-
-- **VM lifecycle** — Create, start, stop, and inspect VMs with straightforward commands, including a Docker-`ps`-style overview and rich per-VM information.
-- **Disk import** — Pull images from HTTP(S) URLs (auto-decompresses `.xz`/`.gz`), copy local qcow2/raw images, or boot installer ISOs.
-- **Cloud-init support** — Automatically creates ISO images with cloud-init configuration and injects them into VM boot parameters.
-- **Serial logs & console** — Print the active bounded serial log verbatim or connect to any guest serial console interactively.
-- **Monitor & guest agent support** — Use the interactive QEMU human monitor, run one-shot HMP commands, and send strict JSON guest-agent requests with pipe-safe stdout.
-- **Prometheus metrics and monitoring API** — Exposes per-VM metrics, health, status, guest probes, and service information on an optional loopback-only HTTP endpoint (see [API documentation](API.md)).
-- **VNC passthrough** — Optional VNC with password auth; `qemu-manage vnc NAME` opens it in Screen Sharing with the password on your clipboard.
-- **Networking** — User-mode NAT out of the box; optional `socket_vmnet` for shared or bridged mode without running QEMU as root, plus optional user-network SMB host-folder share.
-- **Autostart** — Per-VM launchd jobs at login or boot scope; QEMU stays unprivileged.
-- **Secure by design** — Atomic writes, owner-only file modes, peer-authenticated Unix sockets, immutable-ID lifetime locks, loopback-only monitoring, and no central service to attack.
-- **Accelerated hardware** — All AArch64 guests use QEMU's HVF (Hypervisor.framework) native hardware virtualization accelerator for macOS.
-
-## Requirements
-
-- Apple Silicon Mac running macOS 13 or newer
-- Go 1.25+ to build from source (or use a prebuilt release)
-- QEMU for AArch64 guests ([`qemu-system-aarch64`](https://formulae.brew.sh/formula/qemu))
-- Only AArch64 guests are supported; no cross-architecture emulation
-- _Optional [`socket_vmnet`](https://github.com/lima-vm/socket_vmnet) for shared or bridged networking_
-- _Optional [`samba`](https://formulae.brew.sh/formula/samba) for the `--share` host-folder SMB export_
-
-  ```sh
-  brew install qemu
-  brew install socket_vmnet
-  brew install samba
-  ```
-
-  `qemu-manage` resolves `QEMU_MANAGE_SOCKET_VMNET_CLIENT` and
-  `QEMU_MANAGE_SOCKET_VMNET_SOCKET` first, then falls back to independent
-  discovery from common Homebrew or MacPorts locations.
+</div>
 
 ## Installation
 
-### AI Agent Integration (Optional)
-
-AI coding agents can be given context about the `qemu-manage` commands, configuration, architecture, and conventions by installing the project skill:
-
-```sh
-npx skills add bradsjm/qemu-manage/skills
-```
-
-This adds the skill definitions from the [`skills/`](skills/) directory, enabling
-agents to provide more accurate assistance with `qemu-manage` configuration,
-workflows, and troubleshooting.
-
-### Homebrew
-
-Install the prebuilt Apple Silicon binary from the project's personal tap:
+On an **Apple Silicon Mac with macOS 13 or newer**, install the prebuilt binary and QEMU with Homebrew:
 
 ```sh
 brew install bradsjm/tap/qemu-manage
+qemu-manage doctor
 ```
 
-The formula installs QEMU as a dependency. Optional `socket_vmnet` networking remains a separate installation.
+`doctor` checks for QEMU and matching firmware. Only AArch64 guests are supported.
+QEMU uses macOS Hypervisor.framework (HVF) for hardware acceleration.
 
-### GitHub release
+<details>
+<summary>Install a GitHub release, install with Go, or build from source</summary>
 
-Download the latest archive from [GitHub Releases](https://github.com/bradsjm/qemu-manage/releases/latest). Archives are unsigned and target Apple Silicon only. macOS may ask you to approve the binary in Privacy & Security.
+For these methods, install [QEMU](https://formulae.brew.sh/formula/qemu) separately with `brew install qemu`.
+You need `qemu-system-aarch64` and `qemu-img`. Go installs and source builds also require Go 1.25 or newer.
+
+### GitHub Release
+
+Download the latest archive from [GitHub Releases](https://github.com/bradsjm/qemu-manage/releases/latest).
+Archives are unsigned and target Apple Silicon only.
+macOS may ask you to approve the binary in Privacy & Security.
 
 Replace `0.7.0` with the version you want to install:
 
@@ -122,6 +56,8 @@ Make sure `$HOME/.local/bin` is on your `PATH`.
 
 ### Install with Go
 
+Choose one of these commands to build locally:
+
 ```sh
 # Latest release
 go install github.com/bradsjm/qemu-manage/cmd/qemu-manage@latest
@@ -130,9 +66,9 @@ go install github.com/bradsjm/qemu-manage/cmd/qemu-manage@latest
 go install github.com/bradsjm/qemu-manage/cmd/qemu-manage@v0.7.0
 ```
 
-Requires Go 1.25+ and builds locally — no unsigned binary needed.
+### Build from Source
 
-### Build from source
+From the repository root:
 
 ```sh
 go build -o qemu-manage ./cmd/qemu-manage
@@ -145,66 +81,28 @@ Copy the resulting binary to a directory on your `PATH` to make it globally avai
 `--version` reports the release version, VCS revision and commit time, whether the
 source tree was modified, the Go toolchain version, and the project repository.
 
-## Quick start
+</details>
 
-Check that QEMU and firmware are discoverable:
+<details>
+<summary>Optional networking, folder sharing, and AI agent tools</summary>
+
+- For shared or bridged networking, install [`socket_vmnet`](https://github.com/lima-vm/socket_vmnet)
+  with `brew install socket_vmnet`. See [Networking](#networking) for service setup.
+- For a host folder share on a user network, install [Samba](https://formulae.brew.sh/formula/samba)
+  with `brew install samba`. See [Share a Host Folder](#share-a-host-folder).
+- For AI coding agents, install the [project skill](skills/). It covers commands, configuration,
+  architecture, workflows, and troubleshooting:
 
 ```sh
-qemu-manage doctor
+npx skills add bradsjm/qemu-manage/skills
 ```
 
-Create a VM, inspect the rendered command, start it with diagnostics, connect to
-its serial console, then shut it down:
+</details>
 
-```sh
-qemu-manage create my-vm \
-  --cpus 2 \
-  --memory 4GiB \
-  --network user \
-  --forward tcp:127.0.0.1:2222:22 \
-  --guest-agent on \
-  --rtc-base utc
+## Quick Start
 
-qemu-manage doctor my-vm
-qemu-manage showcmd my-vm
-qemu-manage --debug start my-vm
-qemu-manage status my-vm
-qemu-manage list
-qemu-manage info my-vm
-qemu-manage log my-vm
-
-# Ctrl-] to disconnect
-qemu-manage console my-vm
-
-qemu-manage stop my-vm
-```
-
-Run `qemu-manage COMMAND --help` for command-specific options, examples, and
-environment details.
-
-## Creating a VM
-
-You can create a VM from an HTTP(S) disk image, a local image file, an ARM64
-installer ISO, or leave it blank. New VMs default to user networking with a
-generated MAC, guest agent off, RTC base `utc`, and a concrete Arm machine
-pinned from the selected QEMU binary as `virt-N.N`. When VNC is enabled, the
-default keyboard layout is `en-us`.
-
-Use `--mac MAC` to override the generated address at creation time. The value
-must be a lowercase, six-byte, colon-separated hexadecimal locally administered
-unicast MAC.
-
-Enable the optional per-VM monitoring endpoint at creation time with
-`--metrics-port PORT`, or later with
-`qemu-manage set NAME --metrics-port PORT`. Use `--metrics-port off` to disable
-it. The server always binds `127.0.0.1`, is unauthenticated, and starts and stops
-with that VM's supervisor. See [API.md](API.md) for its five routes, Prometheus
-setup, response schemas, and security contract.
-
-### Import from an HTTP(S) URL
-
-Pass a qcow2 or raw URL to `--image`. URLs ending in `.xz` or `.gz` are
-decompressed while downloading and converted to a managed qcow2 disk:
+Download Home Assistant OS and start it in a VM. This example forwards port 8123 on your Mac to the guest.
+For a local image, an installer ISO, or a blank disk, see [Creating a VM](#creating-a-vm).
 
 ```sh
 qemu-manage create home-assistant \
@@ -213,16 +111,64 @@ qemu-manage create home-assistant \
   --memory 4GiB \
   --disk-size 32GiB \
   --network user \
-  --forward tcp:127.0.0.1:2222:22 \
+  --forward tcp:127.0.0.1:8123:8123 \
   --guest-agent on \
   --rtc-base utc \
   --restart-policy on-failure
+
+qemu-manage start home-assistant
+qemu-manage status home-assistant
 ```
 
-### Import a local image
+The `running` state confirms that QEMU started. Home Assistant can take longer to start.
+When it is ready, open `http://127.0.0.1:8123` on your Mac.
+For LAN discovery, see the [bridged Home Assistant example](docs-site/docs/examples/home-assistant.md).
 
-Pass a local qcow2 or raw path to `--image`. The source is copied and converted
-— the original file is never touched:
+## VM Commands
+
+| Task | Command |
+| --- | --- |
+| Check the VM's files and firmware | `qemu-manage doctor home-assistant` |
+| Preview the QEMU command | `qemu-manage showcmd home-assistant` |
+| List all VMs | `qemu-manage list` |
+| Inspect one VM | `qemu-manage info home-assistant` |
+| Read the current serial log | `qemu-manage log home-assistant` |
+| Connect to the serial console | `qemu-manage console home-assistant` |
+| Restart the VM | `qemu-manage restart home-assistant` |
+| Request a graceful shutdown | `qemu-manage stop home-assistant` |
+
+Press <kbd>Ctrl</kbd> + <kbd>]</kbd> to disconnect from the console without stopping the VM.
+Run `qemu-manage COMMAND --help` for options, examples, and environment variables.
+
+## Features
+
+Each running VM has its own supervisor. One binary manages the VMs without a central daemon, database, or shell.
+
+- 💾 **[Disk images](#creating-a-vm)**: Import qcow2 or raw disks, boot an ISO, or provision a cloud image with cloud-init.
+- 🖥️ **[Console and VNC](#starting-and-inspecting-a-vm)**: Use a serial terminal or open a graphical guest in Screen Sharing.
+- 🌐 **[Networking](#networking)**: Use built-in NAT, share a Mac folder over SMB, or bridge a VM to your LAN.
+- 📊 **[Monitoring](#monitoring)**: Collect Prometheus metrics and query each VM's health and status on localhost.
+- 🔧 **[QEMU tools](#monitor-and-guest-agent)**: Run monitor commands or send JSON requests to the guest agent.
+- ⏱️ **[Autostart](#autostart)**: Start a VM at login or boot with launchd while QEMU runs as the VM owner.
+
+## Creating a VM
+
+Choose one of the following examples. Use a unique name for each VM.
+The default network is QEMU user mode with a generated MAC address.
+The guest agent is off, the real-time clock uses `utc`, and VNC defaults to the `en-us` keyboard layout.
+The CLI pins the Arm machine type to a specific `virt-N.N` version from the selected QEMU binary.
+
+Use `--mac MAC` to override the generated address at creation time. The value
+must be a lowercase, six-byte, colon-separated hexadecimal locally administered
+unicast MAC.
+
+For HTTP(S) imports, pass a qcow2 or raw image URL to `--image` as in the [Quick Start](#quick-start).
+The CLI decompresses `.xz` and `.gz` downloads as they arrive and converts the image to a managed qcow2 disk.
+
+<details>
+<summary>Import a local image</summary>
+
+Pass a local qcow2 or raw image to `--image`. The CLI copies and converts the disk without changing the source.
 
 ```sh
 qemu-manage create appliance \
@@ -233,9 +179,12 @@ qemu-manage create appliance \
   --disk-size 32GiB
 ```
 
-### Provision a cloud image with cloud-init
+</details>
 
-Create a user-data file for a cloud-init-compatible AArch64 image:
+<details>
+<summary>Provision a cloud image with cloud-init</summary>
+
+Create a user-data file at `$HOME/Downloads/user-data` for a cloud-init-compatible AArch64 image:
 
 ```yaml
 #cloud-config
@@ -256,21 +205,25 @@ qemu-manage create cloud-vm \
   --memory 4GiB
 ```
 
-The guest image must support cloud-init's NoCloud datasource. qemu-manage uses
-the supported macOS host's built-in `/usr/bin/hdiutil` to copy `user-data` into
-a managed read-only ISO labelled `CIDATA` and generates `meta-data` with the VM
+The guest image must support cloud-init's NoCloud datasource. `qemu-manage` uses
+the built-in macOS `/usr/bin/hdiutil` to copy `user-data` into
+a managed read-only ISO labeled `CIDATA` and generates `meta-data` with the VM
 UUID as its `instance-id`. The source file need not remain after creation. The
-seed stays attached across boots and is deleted with the VM; cloud-init normally
+seed stays attached across boots until you delete the VM. Cloud-init normally
 applies per-instance configuration only on the first boot.
 
 User-data may contain secrets. Guest root can read those secrets from the
 attached seed, so protect the source and provisioned guest accordingly.
 
-### Install from an ARM64 ISO
+</details>
 
-Pass a local ISO to `--iso`. The tool creates the qcow2 disk, copies the ISO
+<details>
+<summary>Install from an ARM64 ISO with VNC</summary>
+
+Pass a local ISO to `--iso`. The CLI creates the qcow2 disk, copies the ISO
 into managed storage, and boots ISO-first. VNC is useful for graphical
-installers:
+installers. Set `VNC_PASSWORD` to a password of 1 to 8 UTF-8 bytes before you run this command.
+See [VNC security](#storage-and-security) before you enable VNC:
 
 ```sh
 qemu-manage create linux \
@@ -283,15 +236,31 @@ qemu-manage create linux \
   --keyboard-layout en-gb
 ```
 
-VNC passwords must be 1–8 UTF-8 bytes; set `VNC_PASSWORD` in your environment
-before running.
+</details>
 
-### Blank disk
+<details>
+<summary>Create a blank disk and preview the launch command</summary>
 
-Omit both `--image` and `--iso` and you get a blank 32 GiB qcow2 disk by
-default.
+Without `--image` or `--iso`, the CLI creates a blank 32 GiB qcow2 disk by default.
+It has no guest operating system. The port forward below maps port 2222 on your Mac to guest port 22.
 
-### Adding extra drives
+```sh
+qemu-manage create my-vm \
+  --cpus 2 \
+  --memory 4GiB \
+  --network user \
+  --forward tcp:127.0.0.1:2222:22 \
+  --guest-agent on \
+  --rtc-base utc
+
+qemu-manage doctor my-vm
+qemu-manage showcmd my-vm
+```
+
+</details>
+
+<details>
+<summary>Attach extra drives</summary>
 
 Repeat `--drive` to append extra virtio disks after the managed primary disk:
 
@@ -300,7 +269,8 @@ Repeat `--drive` to append extra virtio disks after the managed primary disk:
 ```
 
 Relative paths are resolved to absolute external references in the stored
-config. `qemu-manage` never copies, resizes, converts, chmods, or deletes those extra drive files, so they must remain readable and in place.
+configuration. Keep those files readable and in place. The CLI never copies, resizes, converts, or deletes them.
+It does not change their permissions.
 
 - If `format` is omitted, it is detected from the file header
 - If `if` is omitted, it defaults to `virtio`
@@ -313,7 +283,10 @@ qemu-manage create lab \
   --drive "file=archive.qcow2,format=qcow2,readonly=on"
 ```
 
-### Adding a USB passthrough
+</details>
+
+<details>
+<summary>Pass USB devices through to the guest</summary>
 
 Repeat `--usb` with either exact selector form:
 
@@ -322,10 +295,9 @@ Repeat `--usb` with either exact selector form:
 --usb bus=N,address=N
 ```
 
-Vendor/product is usually the stable choice across replugging. Bus/address can
-change after the device is unplugged and replugged. Without VNC, up to four USB
-selections fit; with VNC, up to two fit because QEMU adds a USB keyboard and
-tablet.
+Prefer vendor and product IDs. The bus and address can change when you reconnect a device.
+You can select up to four USB devices without VNC. With VNC, QEMU reserves two slots for a keyboard and tablet,
+so you can select only two devices.
 
 ```sh
 qemu-manage create lab \
@@ -334,61 +306,18 @@ qemu-manage create lab \
   --usb bus=1,address=2
 ```
 
-### Optional host folder share over SMB
-
-Pass `--share PATH` to expose one host directory through QEMU's built-in
-user-network SMB server. The option is create-only, user-network-only, and
-accepts a single folder because QEMU exports exactly one fixed share named
-`qemu` at `//10.0.2.4/qemu`. Relative paths are normalized to absolute. The
-directory is referenced in place — never copied — and must remain readable on
-the host.
-
-QEMU's user-network SMB server invokes a helper at
-`/opt/homebrew/sbin/samba-dot-org-smbd`, provided by the Homebrew `samba`
-formula. Install it before using `--share`; otherwise `qemu-manage create
-NAME --share PATH` refuses to proceed and `qemu-manage doctor NAME` reports
-the missing `samba_smbd` prerequisite:
-
-```sh
-brew install samba
-```
-
-After create, and again in `qemu-manage status NAME`, `qemu-manage` prints the
-fixed Linux guest mount recipe:
-
-```sh
-sudo mkdir -p /mnt/share
-sudo mount -t cifs //10.0.2.4/qemu /mnt/share -o username=guest
-```
-
-Files written to `/mnt/share` inside the guest appear in the host directory, and
-vice versa. `socket_vmnet` VMs and additional SMB folders are not supported.
+</details>
 
 ## Networking
 
-Choose one of three networking options:
+| Mode | Choose This When | Setup |
+| --- | --- | --- |
+| User (default) | You need outbound access and a few forwarded ports. | Built into QEMU. Supports [SMB](#share-a-host-folder). |
+| Shared | The Mac or other VMs need direct access without port forwards. | Start the shared `socket_vmnet` service. |
+| Bridged | The guest needs its own LAN address or LAN discovery. | Give `socket_vmnet` a physical or VLAN interface. |
 
-- **QEMU user mode (default):** Choose this for the simplest setup, outbound
-  connectivity, and a small number of explicitly forwarded services. It needs
-  no privileged networking service and is the only mode that supports
-  `--share`, but the guest is not directly reachable without port forwards.
-- **`socket_vmnet` shared:** Choose this when the host or other VMs need to
-  reach the guest without maintaining QEMU port forwards, but the guest does
-  not need to appear directly on the physical LAN.
-- **`socket_vmnet` bridged:** Choose this when the guest must appear as a
-  separate machine on the physical LAN, including receiving an address from
-  that network and participating in LAN discovery.
-
-User mode and `socket_vmnet` shared mode are unchanged. Physical and VLAN
-bridged starts reconcile their shared per-interface daemon automatically before
-QEMU starts. Reconciliation restarts that daemon, which can temporarily
-interrupt networking for other running VMs on the interface, but it does not
-restart their VM processes.
-
-### QEMU user mode
-
-User-mode networking requires no additional installation. Port forwards bind
-explicitly to an IPv4 address:
+User mode needs no privileged service. To reach a guest service from the Mac, forward a port on an explicit IPv4
+address. The [Quick Start](#quick-start) does this at creation. To configure an existing VM:
 
 ```sh
 qemu-manage set home-assistant \
@@ -396,14 +325,11 @@ qemu-manage set home-assistant \
   --forward tcp:127.0.0.1:8123:8123
 ```
 
-User-network VMs may also expose one host folder over SMB with the create-only
-`--share PATH` option; see [Optional host folder share over SMB](#optional-host-folder-share-over-smb)
-for the syntax, single-folder limit, and guest mount recipe.
+<details>
+<summary>Set up shared networking with socket_vmnet</summary>
 
-### `socket_vmnet` shared
-
-Both `socket_vmnet` modes provide fuller networking without running QEMU as
-root. Install the Homebrew package and start its standard shared service:
+The guest does not appear directly on the physical LAN.
+Install the Homebrew package and start its standard shared service:
 
 ```sh
 brew install socket_vmnet
@@ -417,11 +343,14 @@ qemu-manage create lab \
 
 During shared-network creation and explicit `set --network socket_vmnet`,
 `qemu-manage` resolves `QEMU_MANAGE_SOCKET_VMNET_CLIENT` and
-`QEMU_MANAGE_SOCKET_VMNET_SOCKET` first, then falls back to Homebrew or MacPorts
-discovery. Resolved absolute paths are persisted for later manual and launchd
-starts.
+`QEMU_MANAGE_SOCKET_VMNET_SOCKET` first, then checks Homebrew and MacPorts
+locations for each path independently. The CLI saves both absolute paths for manual starts and launchd jobs.
+If `doctor` reports a writable client, see `qemu-manage set --help` for the root-owned copy procedure.
 
-### `socket_vmnet` bridged
+</details>
+
+<details>
+<summary>Bridge a VM to a physical or VLAN interface</summary>
 
 Install `socket_vmnet` with `brew install socket_vmnet`, then name the macOS
 host interface during creation. `qemu-manage` requests `sudo` to copy the
@@ -437,31 +366,68 @@ qemu-manage create home-assistant \
   --socket-vmnet-interface en0
 ```
 
-After creation, both manual starts and login- or boot-scope VM autostart use the
-persisted root-owned client and `/var/run/socket_vmnet.bridged.en0` socket. They
-do not need `sudo` or shell environment variables. QEMU and the VM supervisor
-always run as the VM owner; only the separately installed networking daemon
-runs as root. A bridged VM launchd job also watches for its socket, so it starts
-after the networking daemon becomes connectable during boot.
+Manual starts and launchd jobs use the saved root-owned client and the
+`/var/run/socket_vmnet.bridged.en0` socket. They do not depend on shell environment variables.
+QEMU and the VM supervisor run as the VM owner. Only the networking daemon runs as root.
+At boot, the VM's launchd job waits for the daemon's socket to accept connections.
 
-After upgrading, the first manual bridged `start` or `restart` replaces and
-restarts the shared per-interface LaunchDaemon to install the interface gate.
-VMs already using that interface remain running, but can temporarily lose
-network connectivity during the daemon restart.
+At startup, the CLI checks the shared LaunchDaemon for the selected physical or VLAN interface.
+The first manual bridged `start` or `restart` after the upgrade to 0.7.0 replaces and restarts the daemon.
 
-The bridged daemon is shared by every qemu-manage VM using the same host
+The bridged daemon is shared by every `qemu-manage` VM using the same host
 interface and remains installed when an individual VM is deleted.
 
-## Starting and inspecting a VM
+</details>
 
-Use `showcmd` to inspect the durable QEMU argv without launching anything:
+> [!WARNING]
+> Restarting the bridged `socket_vmnet` daemon can briefly interrupt networking for every VM on that interface.
+> The VMs keep running.
+
+### Share a Host Folder
+
+<details>
+<summary>Export one folder over SMB with user networking</summary>
+
+Pass `--share PATH` to expose one host directory through QEMU's built-in
+user-network SMB server. The option is create-only, user-network-only, and
+accepts a single folder because QEMU exports exactly one fixed share named
+`qemu` at `//10.0.2.4/qemu`. Relative paths are normalized to absolute. The
+CLI uses the original directory in place. Keep it readable on the host.
+
+QEMU's user-network SMB server invokes a helper at
+`/opt/homebrew/sbin/samba-dot-org-smbd`, provided by the Homebrew `samba`
+formula. Without this helper, `qemu-manage create NAME --share PATH` fails and
+`qemu-manage doctor NAME` reports the missing `samba_smbd` prerequisite.
+Install Samba before using `--share`:
 
 ```sh
-qemu-manage showcmd home-assistant
+brew install samba
 ```
 
-One-shot start overrides such as `--boot-menu` are intentionally absent from
-`showcmd` because they are not persisted.
+Both `create` and `status` print these mount commands. Run them inside the Linux guest:
+
+```sh
+sudo mkdir -p /mnt/share
+sudo mount -t cifs //10.0.2.4/qemu /mnt/share -o username=guest
+```
+
+Files written to `/mnt/share` inside the guest appear in the host directory, and
+vice versa. `socket_vmnet` VMs and additional SMB folders are not supported.
+
+</details>
+
+## Starting and Inspecting a VM
+
+`showcmd` prints the saved QEMU arguments without launching the VM.
+It excludes one-time options such as `--boot-menu`.
+For diagnostics, put the global `--debug` flag before `start`. Use `--foreground` to keep the supervisor attached:
+
+```sh
+qemu-manage --debug start home-assistant --foreground
+```
+
+<details>
+<summary>Compare status, list, and info output</summary>
 
 Use `list` for a high-level view of every managed VM, or `info` for one VM's
 authenticated runtime and monitoring details:
@@ -476,30 +442,25 @@ qemu-manage info home-assistant --json
 The human `list` view includes `NAME`, `STATE`, `CPUS`, `MEMORY`, `NETWORK`,
 `AUTOSTART`, `VNC`, `RESTART`, and `ERROR` columns. Its JSON form preserves the
 status fields and adds the durable resource and lifecycle settings. Human
-`status` output remains the compact four-column state view.
+`status` output uses the compact four-column state view.
 
 For a stopped VM, `info` reports that it is not running without querying
 monitoring. Failed and transitional states report that live information is
 unavailable without making an unverified offline claim. For a running or paused
-VM, rich information reads the supervisor-owned, loopback-only `/info` and
+VM, `info` reads the supervisor-owned, loopback-only `/info` and
 `/status` endpoints. It accepts the responses only after validating the VM
 identity, authenticated backend PID, and run start time. If monitoring is
 disabled, unavailable, invalid, or belongs to another run, `info` falls back to
 authenticated supervisor/config state instead of displaying partial or stale
-monitoring data. Enable monitoring with:
+monitoring data.
 
-```sh
-qemu-manage set home-assistant --metrics-port 9101
-```
+</details>
 
-Start-time diagnostics are enabled only by a leading global flag:
+<details>
+<summary>Open the boot menu or connect with VNC</summary>
 
-```sh
-qemu-manage --debug start home-assistant --foreground
-```
-
-Use `--boot-menu` when firmware and your console path support interacting with a
-one-shot boot chooser:
+Use `--boot-menu` for a single start if your firmware and console support a boot menu.
+For the `linux` VM in the ISO example, use `vnc` to open macOS Screen Sharing:
 
 ```sh
 qemu-manage start linux --boot-menu
@@ -507,10 +468,13 @@ qemu-manage status linux --json    # shows live VNC endpoint when enabled
 qemu-manage vnc linux              # opens in Screen Sharing, password on clipboard
 ```
 
-`restart` stops and then starts a VM in one step. It performs the configured
-graceful or forced stop, waits for the VM to reach a fully stopped state, and
-then starts it again under its supervisor, accepting the stop-phase and
-start-phase options together:
+</details>
+
+<details>
+<summary>Restart with a timeout, a forced stop, or the boot menu</summary>
+
+`restart` waits for the VM to stop fully before it starts the VM again under its supervisor.
+You can combine stop and start options:
 
 ```sh
 qemu-manage restart home-assistant
@@ -522,50 +486,62 @@ qemu-manage restart linux --boot-menu              # one-shot boot menu on the n
 If the VM is already stopped, the stop phase reports that and the start
 proceeds. A stop failure aborts the restart before the start is attempted.
 
-## Log management
+</details>
 
-Each VM has a private log directory under `<LogRoot>/<NAME>/`. The default
-`<LogRoot>` is `~/Library/Logs/qemu-manage`; override it with the
-`QEMU_MANAGE_LOG_ROOT` environment variable. The directory and managed log
-files are created with owner-only access.
+## Monitoring
 
-The available logs are:
+Enable the per-VM HTTP server with `--metrics-port PORT` at creation or change the setting later:
 
-| File | Contents and behavior |
-| --- | --- |
-| `serial.log` | The guest's serial output. This is the active log printed by `qemu-manage log NAME`, whether the VM is running or stopped. |
-| `serial.log.0` through `serial.log.2` | Up to three older serial-log backups. Rotation keeps each active or backup file at or below 2 MiB; the oldest backup is discarded when another rotation occurs. |
-| `qemu.log` | QEMU's process output, appended to across starts. It is not included by the `log` command and is not subject to serial-log rotation. |
-| `supervisor.stdout.log` | Standard output produced by the per-VM supervisor. |
-| `supervisor.stderr.log` | Standard error produced by the per-VM supervisor. |
+```sh
+qemu-manage set home-assistant --metrics-port 9101
+```
 
-### Viewing and managing logs
+Use `--metrics-port off` to disable it. Changes take effect on the next start.
+The server runs with the VM's supervisor and listens only on `127.0.0.1`.
+See the [monitoring API](API.md) for Prometheus setup, health checks, guest probes, service details, and response schemas.
 
-Print only the current serial log to stdout, making it easy to page or pipe:
+> [!IMPORTANT]
+> The server does not authenticate callers. Local callers can read validated guest IP addresses from `/status`.
+> Other routes, including `/metrics`, omit those addresses. Add access controls before forwarding or tunneling the endpoint.
+
+## Log Management
+
+The supervisor creates private logs under `~/Library/Logs/qemu-manage/<NAME>/` by default.
+Set `QEMU_MANAGE_LOG_ROOT` to change the parent directory.
+Use `log` to print the active serial log verbatim, even when the VM is stopped:
 
 ```sh
 qemu-manage log home-assistant | less
 qemu-manage log home-assistant > serial.log.txt
 ```
 
-The `log` command deliberately excludes `serial.log.0`, `.1`, and `.2`; read
-those files directly when older serial output is needed. The serial log is
-bounded automatically: when it reaches 2 MiB, the active file is rotated and
-the three-backup limit is maintained. If the active log already exceeds the
-limit when a supervisor starts, it is truncated before new output is
-collected.
+<details>
+<summary>Log files, rotation, and write failures</summary>
 
-Delete a VM with `qemu-manage delete NAME` to remove its managed logs along
-with its configuration, copied firmware, disks, and runtime files. Source
-images supplied to `--image` or `--iso` are not removed.
+| File | Contents and Behavior |
+| --- | --- |
+| `serial.log` | Current guest serial output. |
+| `serial.log.0` through `serial.log.2` | Older serial logs. Read these files directly. |
+| `qemu.log` | QEMU process output across starts. Serial log rotation does not apply. |
+| `supervisor.stdout.log` | Standard output produced by the per-VM supervisor. |
+| `supervisor.stderr.log` | Standard error produced by the per-VM supervisor. |
+
+The supervisor rotates `serial.log` at 2 MiB and retains up to three backups of at most 2 MiB each.
+It discards the oldest backup on the next rotation. If the active file already exceeds the limit at startup,
+the supervisor truncates it before collecting new output.
 
 If serial-log storage fails during a run, the supervisor reports a warning and
-continues forwarding the live serial stream; durable serial logging is disabled
-for that run rather than terminating the VM.
+continues forwarding the live serial stream. It stops writing the log for that run. The VM keeps running.
 
-## Monitor and guest agent
+</details>
 
-Use `qemu-manage monitor --help` and `qemu-manage guest-agent --help` for the complete command contracts.
+> [!CAUTION]
+> `qemu-manage delete NAME` removes the VM's managed logs, configuration, firmware copies, disks, and runtime files.
+> It keeps the original `--image` and `--iso` files and external drives.
+
+## Monitor and Guest Agent
+
+Use `qemu-manage monitor --help` and `qemu-manage guest-agent --help` for full command syntax.
 
 ### Monitor
 
@@ -575,17 +551,20 @@ Interactive monitor mode connects your terminal directly to QEMU's human monitor
 qemu-manage monitor home-assistant
 ```
 
-Press `Ctrl-]` to disconnect without stopping the VM. `qemu-manage` does not
-add its own prompt; you interact with QEMU's HMP prompt directly.
+Enter commands at QEMU's Human Monitor Protocol (HMP) prompt.
+Press <kbd>Ctrl</kbd> + <kbd>]</kbd> to disconnect without stopping the VM.
 
-You can also run one HMP command through QMP:
+You can also run one HMP command through the QEMU Machine Protocol (QMP):
 
 ```sh
 qemu-manage monitor home-assistant "info status"
 ```
 
 In that one-shot form, stdout is only the returned HMP text, so it is safe to
-pipe into other tools or scripts. Commonly useful monitor commands include:
+pipe into other tools or scripts.
+
+<details>
+<summary>Common QEMU monitor commands</summary>
 
 | Command | Use |
 | --- | --- |
@@ -607,19 +586,30 @@ Available HMP commands depend on the QEMU version and machine configuration.
 Use `help` in the monitor to inspect the commands supported by the running VM.
 Commands such as `stop`, `system_powerdown`, and `system_reset` change VM state.
 
-### Guest agent
+</details>
 
-Enable the guest agent before starting the VM:
+### Guest Agent
+
+Enable the agent channel before starting the VM. The guest must also run the QEMU Guest Agent (QGA).
 
 ```sh
 qemu-manage set home-assistant --guest-agent on
+qemu-manage start home-assistant
+
+# Wait for the guest agent to start before you send this request.
+qemu-manage guest-agent home-assistant '{"execute":"guest-ping"}'
 ```
 
-Then send one strict JSON request object. Common read-only requests include:
+Send one strict JSON request object per invocation.
+Supported commands depend on the agent version and guest policy. Check `supported_commands` in the
+`guest-info` response. You can pipe the output to another program because stdout contains only the compact
+JSON `return` value.
+
+<details>
+<summary>Inspect the guest, run a program, or request a shutdown</summary>
 
 ```sh
-# Check responsiveness and list the agent's supported commands.
-qemu-manage guest-agent home-assistant '{"execute":"guest-ping"}'
+# List the agent's supported commands.
 qemu-manage guest-agent home-assistant '{"execute":"guest-info"}'
 
 # Inspect the guest operating system, hostname, users, and time zone.
@@ -655,46 +645,47 @@ qemu-manage guest-agent home-assistant \
   '{"execute":"guest-shutdown","arguments":{"mode":"reboot"}}'
 ```
 
-Supported commands depend on the guest-agent version and guest policy; inspect
-the `supported_commands` returned by `guest-info`. Stdout is only the compact
-JSON `return` value, so this command is safe to pipe.
+</details>
 
 ## Autostart
 
-Autostart renders per-VM launchd jobs. When the job later starts, it uses the
-same supervisor path as manual starts:
+Choose **login** to start a VM when you sign in or **boot** to start it when macOS boots.
+Enabling a job schedules future starts. Add `--start` to start the VM immediately.
 
 ```sh
-# Install a job that starts after this user logs in.
+# Start at login.
 qemu-manage autostart enable home-assistant --scope login
-
-# Or install a system LaunchDaemon for system boot under the VM owner's account.
-qemu-manage autostart enable home-assistant --scope boot
-
 qemu-manage autostart status home-assistant
-qemu-manage autostart disable home-assistant      # --scope is optional
 ```
 
-Boot-scope installation requires `sudo` for the narrow LaunchDaemon install.
-QEMU itself still runs as the non-root VM owner, and enabling autostart does
-not start the VM immediately. `disable` refuses while the VM is running; stop it
-first, then it bootouts any loaded job and removes the plist (using `sudo` for
-the boot-scope LaunchDaemon).
-`start` honors autostart: when a VM has autostart configured, `qemu-manage start
-NAME` runs it through its launchd job (so the instance is launchd-owned and
-survives reboots) — no manual `launchctl` is ever needed. With no autostart
-scope, `start` launches a detached supervisor for an ad-hoc run. To install a
-job and start the VM immediately, like `systemctl enable --now`:
+For a boot job instead, choose one of these commands:
 
 ```sh
+# Start at the next boot.
+qemu-manage autostart enable home-assistant --scope boot
+
+# Or start now and at boot.
 qemu-manage autostart enable home-assistant --scope boot --start
 ```
 
-The launchd plist records the pathname used to run `qemu-manage` (for example
-`/opt/homebrew/bin/qemu-manage`), not a resolved Homebrew Cellar path, so a
-`brew upgrade` no longer orphans existing autostart jobs. If a plist predates
-this behavior or has drifted after an upgrade, re-running `enable` rewrites it
-in place and reports `Reconciled`:
+Boot jobs require `sudo` to install or remove the LaunchDaemon. QEMU runs as the VM owner.
+With autostart enabled, `qemu-manage start NAME` uses the VM's launchd job.
+Otherwise, it starts a detached supervisor. You do not need to run `launchctl` yourself.
+
+<details>
+<summary>Disable autostart or repair a job after a Homebrew upgrade</summary>
+
+Stop the VM before you disable autostart. The command refuses to disable a running VM's job.
+It unloads the job if necessary and removes the plist. You can omit `--scope`.
+
+```sh
+qemu-manage stop home-assistant
+qemu-manage autostart disable home-assistant
+```
+
+The plist records the path you used to run `qemu-manage`, such as `/opt/homebrew/bin/qemu-manage`,
+instead of a version-specific Homebrew Cellar path. If an older job points to the wrong binary after
+an upgrade, run `enable` again with the original scope. It rewrites the plist and reports `Reconciled`:
 
 ```sh
 brew upgrade qemu-manage
@@ -702,79 +693,99 @@ qemu-manage autostart enable home-assistant --scope boot   # rewrites the plist
 qemu-manage doctor home-assistant                           # confirms it is healthy
 ```
 
-## Storage & security
+</details>
 
-Managed state lives in standard macOS user directories:
+## Storage and Security
 
-- VM configs and managed images — `~/Library/Application Support/qemu-manage/vms`
-- Logs — `~/Library/Logs/qemu-manage`
-- Control sockets and runtime metadata (ephemeral) — `/tmp/qemu-manage-<uid>`
+| Data | Default Location |
+| --- | --- |
+| VM configuration and managed images | `~/Library/Application Support/qemu-manage/vms` |
+| [Logs](#log-management) | `~/Library/Logs/qemu-manage` |
+| Temporary control sockets and runtime metadata | `/tmp/qemu-manage-<uid>` |
 
-Supported environment variables:
+The CLI writes strict, versioned JSON atomically. Only the owner can read and write `config.json` (mode `0600`).
 
-- `QEMU_MANAGE_DATA_ROOT` — Override the VM data root with an absolute,
+> [!WARNING]
+> VNC passwords are stored in plaintext in `config.json`. The command `qemu-manage config show NAME` prints the password.
+> VNC traffic is unencrypted. Binding to an address other than loopback exposes VNC to the network.
+
+<details>
+<summary>Inspect, validate, and apply a configuration</summary>
+
+- `qemu-manage config show NAME` prints the full configuration.
+- `qemu-manage config validate FILE` checks a JSON file without changing the VM.
+- `qemu-manage config apply NAME FILE` validates and replaces the editable configuration.
+
+Generated files start with a `$schema` reference to
+[`schema.json`](https://raw.githubusercontent.com/bradsjm/qemu-manage/main/schema.json)
+for compatible editors. Use `config validate` for the full check. JSON Schema cannot enforce all rules
+across fields and list items.
+
+</details>
+
+<details>
+<summary>Override storage directories and socket_vmnet paths</summary>
+
+- `QEMU_MANAGE_DATA_ROOT`: Override the VM data root with an absolute,
   owner-controlled directory.
-- `QEMU_MANAGE_RUNTIME_ROOT` — Override the runtime root with an absolute,
+- `QEMU_MANAGE_RUNTIME_ROOT`: Override the runtime root with an absolute,
   owner-controlled directory. Keep it short enough for macOS Unix-socket path
   limits.
-- `QEMU_MANAGE_LOG_ROOT` — Override the log root with an absolute,
+- `QEMU_MANAGE_LOG_ROOT`: Override the log root with an absolute,
   owner-controlled directory.
-- `QEMU_MANAGE_SOCKET_VMNET_CLIENT` — Override the `socket_vmnet_client`
+- `QEMU_MANAGE_SOCKET_VMNET_CLIENT`: Override the `socket_vmnet_client`
   executable path used during explicit `socket_vmnet` resolution.
-- `QEMU_MANAGE_SOCKET_VMNET_SOCKET` — Override the `socket_vmnet` daemon socket
+- `QEMU_MANAGE_SOCKET_VMNET_SOCKET`: Override the `socket_vmnet` daemon socket
   path used during explicit `socket_vmnet` resolution.
 
 Autostart jobs preserve explicit roots and persisted `socket_vmnet` paths
 because launchd does not inherit your shell environment.
-Configuration files are strict, versioned JSON with owner-only mode `0600`. Use `qemu-manage config show`, `config validate`, and `config apply` for full configuration management. Generated `config.json` files begin with `$schema` pointing to the repository’s raw [`schema.json`](https://raw.githubusercontent.com/bradsjm/qemu-manage/main/schema.json), so compatible editors can validate them automatically. `qemu-manage config validate` remains the authoritative full validator because some cross-field and cross-item semantics are described but cannot be enforced portably by JSON Schema.
 
-The optional monitoring HTTP endpoint is fixed to loopback and has no
-authentication. Its `/status` route can expose validated guest IP addresses to
-local callers; metrics and the other routes do not. Do not forward or tunnel the
-endpoint without adding access controls appropriate to the host. See
-[API.md](API.md) for the complete monitoring contract.
+</details>
 
-See [Log management](#log-management) for the per-VM log files, serial-log
-rotation limits, and `qemu-manage log NAME` behavior.
+## How It Works
 
-> **VNC security note:** An enabled VNC password is stored in plaintext in the config file, and `qemu-manage config show NAME` prints it. VNC transport is not encrypted; binding to an address other than loopback exposes it to the network.
+The JSON configuration describes the VM you want. The supervisor reads live state from QEMU.
+For a manual start without autostart, the CLI runs the same binary again in hidden `supervise` mode.
+A launchd job uses the same supervisor path.
 
-## How it works
+Each supervisor owns one unprivileged QEMU child, an immutable-ID lifetime lock, runtime metadata,
+and a Unix control socket that authenticates peers. Supervisors run independently.
 
-`qemu-manage` is a single binary with no central daemon. The `start` command re-execs itself in a hidden `supervise` mode — one supervisor per running VM, each owning its QEMU child process, its immutable-ID lifetime lock, runtime metadata, and an authenticated Unix control socket:
+<details>
+<summary>Follow a command from the CLI to QEMU</summary>
 
 ```mermaid
-flowchart LR
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#e3f6ef","primaryTextColor":"#102923","primaryBorderColor":"#096954","lineColor":"#728698","secondaryColor":"#e3f0ff","tertiaryColor":"#f0f4fa","edgeLabelBackground":"#f0f4fa","textColor":"#102923"}}}%%
+flowchart TD
     User["User"] --> Binary["cmd/qemu-manage"]
-    Launchd["launchd job"] --> Binary
-    Binary --> CLI["internal/cli<br/>dispatch and wiring"]
-
-    CLI --> Config["internal/model + internal/store<br/>desired config, secure files, locks"]
-    CLI --> Lifecycle["internal/lifecycle + internal/console<br/>status, stop, serial console"]
-    CLI -->|"start re-execs as supervise"| Supervisor["internal/supervisor<br/>one per running VM"]
-    Lifecycle -->|"authenticated Unix socket"| Supervisor
-    Launchd -->|"same supervisor path"| Supervisor
-
-    Supervisor --> Backend["internal/backend + internal/qemu<br/>argv, QMP, optional QGA"]
-    Supervisor --> Monitoring["internal/monitoring<br/>per-VM loopback HTTP"]
-    Monitoring --> HTTP["per-VM loopback HTTP<br/>metrics + JSON status"]
-    Backend -->|"QMP/QGA/process observations"| Monitoring
-    Backend --> QEMU["unprivileged QEMU child"]
-    Supervisor --> Runtime["runtime metadata<br/>control socket + lifetime lock"]
+    Binary --> CLI["internal/cli"]
+    CLI --> Config["internal/model + internal/store<br/>Configuration, files, locks"]
+    CLI --> Lifecycle["internal/lifecycle + internal/console<br/>Status, stop, serial console"]
+    CLI -->|Manual start| Supervisor["internal/supervisor<br/>One per running VM"]
+    Launchd["launchd job"] --> Supervisor
+    Lifecycle -->|Authenticated Unix socket| Supervisor
+    Supervisor --> Backend["internal/backend + internal/qemu<br/>Arguments, QMP, optional QGA"]
+    Supervisor --> Runtime["Runtime metadata, control socket,<br/>lifetime lock"]
+    Supervisor --> Monitoring["internal/monitoring"]
+    Backend -->|QMP, QGA, process data| Monitoring
+    Backend --> QEMU["Unprivileged QEMU child"]
+    Monitoring --> HTTP["Optional loopback HTTP<br/>Prometheus metrics and JSON"]
 ```
 
-**Key design decisions:**
-
-- **Desired vs. live state** — Durable JSON configs store only what you want. Live state comes from the supervisor and QEMU control protocols (QMP/QGA).
-- **No central service** — Every VM supervisor is an independent process. There is no shared daemon, database, or background agent — just the binary, its config files, and per-VM locks.
-- **Minimal privilege** — QEMU and per-VM supervisors run unprivileged. `sudo` is limited to boot-scope `qemu-manage` LaunchDaemon management and explicit `socket_vmnet` bridge provisioning.
+</details>
 
 ## Development
 
-Built with code assistance from the [Oh My Pi](https://omp.sh/) harness using GPT 5.6.
+See the [documentation site](https://bradsjm.github.io/qemu-manage/) and [changelog](CHANGELOG.md).
+Follow the [contribution guide](CONTRIBUTING.md) for local checks and the [security policy](SECURITY.md)
+to report a vulnerability.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks and contribution expectations. Security reports are handled according to [SECURITY.md](SECURITY.md).
+Development used the [Oh My Pi](https://omp.sh/) coding harness with GPT 5.6.
+You can also [ask DeepWiki about the code](https://deepwiki.com/bradsjm/qemu-manage).
 
 ## License
 
 Licensed under the [Apache License 2.0](LICENSE).
+
+[↑ Back to top](#qemu-manage)
