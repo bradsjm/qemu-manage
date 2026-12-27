@@ -1,6 +1,6 @@
 module github.com/bradsjm/qemu-manage
 
-go 1.25.0
+go 1.26.0
 
 require (
 	github.com/pterm/pterm v0.12.83
@@ -19,5 +19,5 @@ require (
 	github.com/lithammer/fuzzysearch v1.1.8 // indirect
 	github.com/mattn/go-runewidth v0.0.20 // indirect
 	github.com/xo/terminfo v0.0.0-20220910002029-abceb7e1c41e // indirect
-	golang.org/x/text v0.34.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 )
