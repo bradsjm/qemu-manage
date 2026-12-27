@@ -3,6 +3,13 @@
 All notable changes to qemu-manage are documented in this file.
 
 
+## [0.7.2](https://github.com/bradsjm/qemu-manage/compare/v0.7.1...v0.7.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **deps:** update weekly dependencies ([#11](https://github.com/bradsjm/qemu-manage/issues/11)) ([96816e3](https://github.com/bradsjm/qemu-manage/commit/96816e349411203f60bbc46acc1f8de49970093c))
+
 ## [0.7.1](https://github.com/bradsjm/qemu-manage/compare/v0.7.0...v0.7.1) (2026-12-27)
 
 
