@@ -34,7 +34,7 @@
     {
       "description": "Pre-1.0 Go minor updates can break compatibility, so hold them for dashboard approval instead of the weekly auto-merge group.",
       "matchManagers": ["gomod"],
-      "matchCurrentVersion": "^0\\.",
+      "matchCurrentVersion": "/^v?0\\./",
       "matchUpdateTypes": ["minor"],
       "groupName": null,
       "dependencyDashboardApproval": true,
