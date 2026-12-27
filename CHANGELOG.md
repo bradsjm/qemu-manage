@@ -3,6 +3,13 @@
 All notable changes to qemu-manage are documented in this file.
 
 
+## [0.7.3](https://github.com/bradsjm/qemu-manage/compare/v0.7.2...v0.7.3) (2026-12-27)
+
+
+### Bug Fixes
+
+* **deps:** update module github.com/mattn/go-runewidth to v0.0.34 ([#20](https://github.com/bradsjm/qemu-manage/issues/20)) ([d8ada77](https://github.com/bradsjm/qemu-manage/commit/d8ada77a5c40a6e3667ff9e650ed2a4aa9bc4209))
+
 ## [0.7.2](https://github.com/bradsjm/qemu-manage/compare/v0.7.1...v0.7.2) (2026-12-27)
 
 
