@@ -8,8 +8,6 @@ import (
 	"sync"
 	"testing"
 	"time"
-
-	"github.com/pterm/pterm"
 )
 
 type failingOutputWriter struct {
@@ -194,7 +192,6 @@ func TestDebugModeProgressGatingProducesSerializedPlainWrites(t *testing.T) {
 	}
 
 	a.debugWriter = ptermWriter(stderr, a.progressInteractive(stderr))
-	a.debugLogger = pterm.DefaultLogger.WithWriter(a.debugWriter).WithTime(false).WithLevel(pterm.LogLevelDebug)
 
 	if err := withWaitingProgress(stderr, true, a.liveProgressInteractive(stderr), "Starting work", "Finished work", func() error {
 		a.debugf("diagnostic token")

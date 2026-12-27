@@ -103,7 +103,6 @@ type App struct {
 	initializationError error
 	debug               bool
 	debugWriter         io.Writer
-	debugLogger         *pterm.Logger
 }
 
 // NewApp constructs an App wired to the host's default collaborators.
@@ -219,17 +218,11 @@ func usageErrorf(format string, args ...any) error {
 func (a *App) Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	a.debug = false
 	a.debugWriter = nil
-	a.debugLogger = nil
 	debugEnabled, args := parseLeadingDebugFlags(args)
 	stderrInteractive := a.progressInteractive(stderr)
 	stderr = newPresentationWriter(stderr, stderrInteractive)
 	a.debug = debugEnabled
 	a.debugWriter = ptermWriter(stderr, stderrInteractive)
-	level := pterm.LogLevelDisabled
-	if debugEnabled {
-		level = pterm.LogLevelDebug
-	}
-	a.debugLogger = pterm.DefaultLogger.WithWriter(a.debugWriter).WithTime(false).WithLevel(level)
 	if len(args) > 0 && args[0] == "--version" {
 		if len(args) != 1 {
 			writeUsageFailure(stderr, usageErrorf("--version does not accept arguments"), args, a.LookupEnv)
@@ -379,11 +372,12 @@ func parseLeadingDebugFlags(args []string) (bool, []string) {
 	return debug, args
 }
 
+// debugf writes one diagnostic line directly so long values such as root paths stay on a single searchable line instead of being wrapped mid-token.
 func (a *App) debugf(format string, args ...any) {
-	if a == nil || a.debugLogger == nil {
+	if a == nil || a.debugWriter == nil || !a.debug {
 		return
 	}
-	a.debugLogger.Debug(fmt.Sprintf(format, args...))
+	_, _ = fmt.Fprintf(a.debugWriter, "DEBUG %s\n", fmt.Sprintf(format, args...))
 }
 func (a *App) progressInteractive(output io.Writer) bool {
 	if carrier, ok := output.(terminalOutputCarrier); ok {
