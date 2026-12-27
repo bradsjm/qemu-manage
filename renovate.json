@@ -1,0 +1,44 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "dependencyDashboard": { "enabled": true },
+  "semanticCommits": "enabled",
+  "semanticCommitType": "fix",
+  "minimumReleaseAge": "7 days",
+  "schedule": ["* * * * 1"],
+  "enabledManagers": ["gomod", "github-actions", "npm"],
+  "postUpdateOptions": ["gomodTidy"],
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "groupName": null,
+    "schedule": [],
+    "dependencyDashboardApproval": false,
+    "minimumReleaseAge": null,
+    "prCreation": "immediate"
+  },
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "weekly dependencies",
+      "automerge": true
+    },
+    {
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true,
+      "automerge": false
+    },
+    {
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["indirect"],
+      "enabled": true
+    },
+    {
+      "description": "Pre-1.0 Go minor updates can break compatibility, so hold them for dashboard approval instead of the weekly auto-merge group.",
+      "matchManagers": ["gomod"],
+      "matchCurrentVersion": "/^v?0\\./",
+      "matchUpdateTypes": ["minor"],
+      "groupName": null,
+      "dependencyDashboardApproval": true,
+      "automerge": false
+    }
+  ]
+}

@@ -40,4 +40,12 @@ jobs:
         if: ${{ !env.ACT }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/qemu-manage_*.tar.gz dist/checksums.txt --verify-tag --generate-notes
+        run: |
+          # Release Please creates the release for its tags; upload the
+          # archive and checksums to it. A manually pushed tag has no
+          # release yet, so create one in that case.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/qemu-manage_*.tar.gz dist/checksums.txt --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/qemu-manage_*.tar.gz dist/checksums.txt --verify-tag --generate-notes
+          fi

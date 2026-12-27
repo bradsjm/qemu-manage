@@ -41,6 +41,16 @@ Changes to QEMU rendering, lifecycle handling, `socket_vmnet`, or launchd integr
 
 Update command help and the README when user-visible commands, prerequisites, defaults, storage paths, or security behavior change. Update `API.md` when monitoring behavior changes, `schema.json` when durable configuration shape or constraints change, and `SECURITY.md` when trust boundaries change. Examples must use supported syntax and should be executable as written once their named input files exist.
 
+## Releases
+
+Release Please prepares releases from conventional commits on `main`. Title pull requests with a conventional prefix, because squash merges use the pull request title as the commit subject that Release Please parses:
+
+- `feat:` opens a minor release, and `feat!:` or a `BREAKING CHANGE:` footer opens a major release.
+- `fix:`, `fix(deps):`, and `perf:` open a patch release. Renovate dependency updates use `fix(deps):` subjects.
+- `docs:`, `chore:`, `ci:`, `style:`, `refactor:`, `test:`, and `build:` commits do not open a release on their own.
+
+Release Please updates `CHANGELOG.md`, the versioned install examples in `README.md`, and `.release-please-manifest.json`. Do not edit those files by hand for a release. After the release pull request merges, the release workflow publishes the archive and `checksums.txt`. The Homebrew tap update stays a separate manual step; see the [release process](docs-site/docs/operations/release-process.md).
+
 ## Licensing contributions
 
 By submitting a contribution, you agree that it is licensed under the repository's [Apache License 2.0](LICENSE), as described by section 5 of that license.
