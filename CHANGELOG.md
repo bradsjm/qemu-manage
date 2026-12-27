@@ -3,6 +3,13 @@
 All notable changes to qemu-manage are documented in this file.
 
 
+## [0.7.1](https://github.com/bradsjm/qemu-manage/compare/v0.7.0...v0.7.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **cli:** write debug lines without pterm logger wrapping ([#17](https://github.com/bradsjm/qemu-manage/issues/17)) ([b62e34a](https://github.com/bradsjm/qemu-manage/commit/b62e34ad5800faca83f0a48912e82421a240cc04))
+
 ## [Unreleased]
 
 ## [0.7.0] - 2026-08-01
