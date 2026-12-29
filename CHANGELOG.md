@@ -3,6 +3,13 @@
 All notable changes to qemu-manage are documented in this file.
 
 
+## [0.7.4](https://github.com/bradsjm/qemu-manage/compare/v0.7.3...v0.7.4) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** update actions/checkout action to v7 ([#12](https://github.com/bradsjm/qemu-manage/issues/12)) ([be3a637](https://github.com/bradsjm/qemu-manage/commit/be3a6371d139f924840d3941e8c388e45a2b0b28))
+
 ## [0.7.3](https://github.com/bradsjm/qemu-manage/compare/v0.7.2...v0.7.3) (2026-12-27)
 
 
