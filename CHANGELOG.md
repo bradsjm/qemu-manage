@@ -3,6 +3,13 @@
 All notable changes to qemu-manage are documented in this file.
 
 
+## [0.7.6](https://github.com/bradsjm/qemu-manage/compare/v0.7.5...v0.7.6) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** update dependency typescript to v7 ([#15](https://github.com/bradsjm/qemu-manage/issues/15)) ([88c2263](https://github.com/bradsjm/qemu-manage/commit/88c2263d85b44c9f87766e000e8d993f266a8dc6))
+
 ## [0.7.5](https://github.com/bradsjm/qemu-manage/compare/v0.7.4...v0.7.5) (2026-12-29)
 
 
