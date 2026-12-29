@@ -43,7 +43,7 @@ macOS may ask you to approve the binary in Privacy & Security.
 Replace the version below with the version you want to install:
 
 ```sh
-VERSION=0.7.6 # x-release-please-version
+VERSION=0.7.7 # x-release-please-version
 curl -fLO "https://github.com/bradsjm/qemu-manage/releases/download/v${VERSION}/qemu-manage_${VERSION}_darwin_arm64.tar.gz"
 curl -fLO "https://github.com/bradsjm/qemu-manage/releases/download/v${VERSION}/checksums.txt"
 shasum -a 256 -c checksums.txt
@@ -63,7 +63,7 @@ Choose one of these commands to build locally:
 go install github.com/bradsjm/qemu-manage/cmd/qemu-manage@latest
 
 # Specific version
-go install github.com/bradsjm/qemu-manage/cmd/qemu-manage@v0.7.6 # x-release-please-version
+go install github.com/bradsjm/qemu-manage/cmd/qemu-manage@v0.7.7 # x-release-please-version
 ```
 
 ### Build from Source
