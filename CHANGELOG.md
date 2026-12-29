@@ -3,6 +3,13 @@
 All notable changes to qemu-manage are documented in this file.
 
 
+## [0.7.5](https://github.com/bradsjm/qemu-manage/compare/v0.7.4...v0.7.5) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** update actions/setup-node action to v7 ([#13](https://github.com/bradsjm/qemu-manage/issues/13)) ([a09bc6b](https://github.com/bradsjm/qemu-manage/commit/a09bc6b1dc0999f929082bb631eb7386ca4af084))
+
 ## [0.7.4](https://github.com/bradsjm/qemu-manage/compare/v0.7.3...v0.7.4) (2026-12-29)
 
 
